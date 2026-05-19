@@ -154,6 +154,38 @@ X サーバはディスプレイに `/dev/fb0` を、キーボード/マウス�
 
 - **Ctrl+Shift+V** — クリップボードのテキストをキーイベントとして貼り付け
 
+#### 非 US の X11 キーボードレイアウト
+
+emfe のフレームバッファ貼り付けは **US キーボードレイアウト** を前提として
+Linux `KEY_*` スキャンコードを送信します。`setxkbmap -query` で
+`layout: jp`（または他の非 US レイアウト）が表示される場合、xkb が JIS
+keymap でスキャンコードを解釈するため X アプリケーションでは文字が置換されます
+（Shift+9 が `(` ではなく `)` に、Shift+0 が `)` ではなく `~` に、等）。
+Linux テキストコンソール (fbcon) はカーネル側の別 keymap を使用しており通常は US 配列のため、
+テキストコンソールでの貼り付けは回避策なしで動作します。
+
+**一時的な回避策** (現在の X セッションのみ):
+
+```bash
+setxkbmap us
+```
+
+**恒久的な対応**: `/etc/X11/xorg.conf.d/00-keyboard.conf` を作成。最小形は
+レイアウトのみを変更し、キーボードモデルは自動検出値を保持します:
+
+```
+Section "InputClass"
+    Identifier "system-keyboard"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "us"
+EndSection
+```
+
+キーボードモデルを明示的に指定したい場合 (カーネルの evdev 自動検出が
+通常は正しいため必要になることは稀です)、`setxkbmap -query` で現在の
+モデルを確認し、対応する `Option "XkbModel" "<model>"` を追記してください。
+代表的な値: `pc105` (欧州)、`pc106` (日本)、`pc104` (US)、`apple`。
+
 ### パフォーマンスに関する注意事項
 
 エミュレートされた MC68030（約 270 MHz）上の X Window System は動作しますが低速です。

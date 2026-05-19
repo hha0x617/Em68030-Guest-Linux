@@ -156,6 +156,41 @@ are supported (US keyboard layout). Special shortcuts:
 
 - **Ctrl+Shift+V** — Paste clipboard text as key events
 
+#### Non-US X11 keyboard layouts
+
+emfe's framebuffer paste sends Linux `KEY_*` scancodes assuming a **US
+keyboard layout**.  If `setxkbmap -query` shows `layout: jp` (or any
+non-US layout), paste will produce wrong characters in X applications
+because xkb interprets the scancodes through the JIS keymap (e.g.
+Shift+9 produces `)` instead of `(`, Shift+0 produces `~` instead of
+`)`).  The Linux text console (fbcon) uses the kernel's separate
+keymap, which is normally US, so paste at the text console works
+without any workaround.
+
+**Quick workaround** (current X session only):
+
+```bash
+setxkbmap us
+```
+
+**Permanent**: create `/etc/X11/xorg.conf.d/00-keyboard.conf`. The
+minimal form changes only the layout and keeps the autodetected
+keyboard model:
+
+```
+Section "InputClass"
+    Identifier "system-keyboard"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "us"
+EndSection
+```
+
+If you need to pin the keyboard model explicitly (rarely needed; the
+kernel's evdev autodetect is usually correct), check the current
+model with `setxkbmap -query` and add a matching
+`Option "XkbModel" "<model>"`. Common values: `pc105` (European),
+`pc106` (Japanese), `pc104` (US), `apple`.
+
 ### Performance Notes
 
 X Window System on the emulated MC68030 (~270 MHz) is functional but slow.
