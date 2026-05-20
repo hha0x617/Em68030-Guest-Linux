@@ -204,6 +204,10 @@ jobs:
           SHORT_HASH=$(git rev-parse --short HEAD)
           TAG="${{ github.ref_name }}"
           SUFFIX="${{ env.KERNEL_VERSION }}-mvme147-uart16550-${{ env.CONFIG_NAME }}-${SHORT_HASH}"
+          # Auto-generate "What's Changed" — PRs merged between the previous
+          # v* tag and this one. Returns empty body for the very first release.
+          AUTO_NOTES=$(gh api "repos/${{ github.repository }}/releases/generate-notes" \
+            -F tag_name="$TAG" --jq .body 2>/dev/null || true)
           gh release delete "$TAG" --yes 2>/dev/null || true
           gh release create "$TAG" artifacts/* --title "$TAG" --notes "$(cat <<EOF
           ## Em68030 Guest Linux ${TAG}
@@ -242,5 +246,9 @@ jobs:
           - **Patches**: [patches/linux-${{ env.KERNEL_MAJOR }}/](https://github.com/${{ github.repository }}/tree/${TAG}/patches/linux-${{ env.KERNEL_MAJOR }})
           - **Config**: [${{ env.CONFIG_FILE }}](https://github.com/${{ github.repository }}/blob/${TAG}/${{ env.CONFIG_FILE }})
           - **Build workflow**: [.github/workflows/build.yml](https://github.com/${{ github.repository }}/blob/${TAG}/.github/workflows/build.yml)
+
+          ---
+
+          ${AUTO_NOTES}
           EOF
           )"
